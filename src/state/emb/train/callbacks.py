@@ -74,8 +74,9 @@ class ProfilerCallback(L.Callback):
     def on_train_batch_start(self, trainer: L.Trainer, pl_module, batch, batch_idx):
         self.batch_start_time = time.time()
         if batch_idx == self.profile_steps[0]:
-            logging.info(f"Starting NSys profiling at step {batch_idx}")
-            torch.cuda.nvtx.range_push("VCIProfiledSection")
+            if not "AMD" in torch.cuda.get_device_name():
+                logging.info(f"Starting NSys profiling at step {batch_idx}")
+                torch.cuda.nvtx.range_push("VCIProfiledSection")
 
     def on_train_batch_end(self, trainer: L.Trainer, pl_module, outputs, batch, batch_idx):
         current_time = time.time()
@@ -100,8 +101,9 @@ class ProfilerCallback(L.Callback):
             self.last_ipm_time = current_time
 
         if batch_idx == self.profile_steps[1]:
-            logging.info(f"Stopping NSys profiling at step {batch_idx}")
-            torch.cuda.nvtx.range_pop()
+            if not "AMD" in torch.cuda.get_device_name():
+                logging.info(f"Stopping NSys profiling at step {batch_idx}")
+                torch.cuda.nvtx.range_pop()
 
 
 class ResumeCallback(L.Callback):
